@@ -43,28 +43,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-
-          p1 = Path("app/src/main/java/com/ai/assistance/operit/data/announcement/RemoteAnnouncementRepository.kt")
-          s1 = p1.read_text(encoding="utf-8")
-          s1, n1 = re.subn(
-              r"(suspend fun fetchDisplayableAnnouncement\([^)]*\): RemoteAnnouncementDisplay\? \{).*?\n    \}",
-              r"\1\n        return null // patched: disable remote announcement\n    }",
-              s1, count=1, flags=re.S
-          )
-          assert n1 == 1, "RemoteAnnouncementRepository.kt pattern not found"
-          p1.write_text(s1, encoding="utf-8")
-
-          p2 = Path("app/src/main/java/com/ai/assistance/operit/ui/main/MainActivity.kt")
-          s2 = p2.read_text(encoding="utf-8")
-          old = "            delay(3000)\n            checkForUpdates()"
-          assert old in s2, "MainActivity.kt pattern not found"
-          new = "            // patched: disable startup update check\n            delay(3000)\n            // checkForUpdates()"
-          p2.write_text(s2.replace(old, new, 1), encoding="utf-8")
-          print("PATCH_OK")
-          PY
+          python3 -c "from pathlib import Path; p=Path('app/src/main/java/com/ai/assistance/operit/data/announcement/RemoteAnnouncementRepository.kt'); s=p.read_text(encoding='utf-8'); a='    suspend fun fetchDisplayableAnnouncement(locale: Locale = Locale.getDefault()): RemoteAnnouncementDisplay? {'; assert a in s, 'p1 pattern not found'; p.write_text(s.replace(a, a+chr(10)+'        return null // patched: disable remote announcement', 1), encoding='utf-8')"
+          python3 -c "from pathlib import Path; p=Path('app/src/main/java/com/ai/assistance/operit/ui/main/MainActivity.kt'); s=p.read_text(encoding='utf-8'); a='            delay(3000)'+chr(10)+'            checkForUpdates()'; assert a in s, 'p2 pattern not found'; p.write_text(s.replace(a, '            // patched: disable startup update check'+chr(10)+'            delay(3000)'+chr(10)+'            // checkForUpdates()', 1), encoding='utf-8')"
+          echo PATCH_OK
 
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
